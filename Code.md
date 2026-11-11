@@ -18,6 +18,8 @@ fitted1/
 │   └── vite.config.js, package.json
 ├── backend/               # Express API: routes, services, agents
 │   ├── routes/, services/, agents/, middleware/, config/, data/
+│   ├── scripts/            (npm run embed-products -- warms the
+│   │                        StyleScout catalog-embeddings cache)
 │   └── tests/              (automated tests, no live credentials needed)
 ├── Dockerfile             # multi-stage build: builds frontend/,
 │                            installs backend/, serves both from one
