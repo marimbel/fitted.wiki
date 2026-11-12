@@ -14,7 +14,8 @@ fitted1/
 ├── frontend/              # React SPA (App/Login) + Project 1's
 │   ├── src/                 traditional HTML/CSS/JS pages, built with Vite
 │   ├── public/
-│   ├── index.html, about.html, contact.html, app.html, login.html
+│   ├── index.html, about.html, contact.html, architecture.html,
+│   │   app.html, login.html
 │   └── vite.config.js, package.json
 ├── backend/               # Express API: routes, services, agents
 │   ├── routes/, services/, agents/, middleware/, config/, data/

@@ -12,5 +12,8 @@ by an explicit Orchestrator agent) recommends complete outfit looks from
 a product catalog, which can be saved to "My Looks."
 
 The app also carries forward Project 1's traditional frontend (Home,
-About, Contact pages built with HTML/CSS/JS/Bootstrap) alongside the
-Project 2 React SPA, all served from the same Cloud Run service.
+About, Contact, and Architecture pages, built with HTML/CSS/JS/
+Bootstrap -- Architecture explains the AI agent pipeline to a visitor)
+alongside the Project 2 React SPA (Try Fitted -- the main app --
+and Login), all served from the same Cloud Run service. The site nav
+is: Home / About / Try Fitted / Architecture / Login / Contact.
