@@ -1,6 +1,8 @@
 # Analytics+Logging
 
-## Implementation status: done. Report: pending real usage data.
+## Implementation status: done (GA4 property G-GXQTHYG7HR live from Nov 29). Report: pending real usage data.
+
+Report source and figures script: [docs/analytics-report](https://github.com/marimbel/fitted/tree/main/docs/analytics-report) and `scripts/analytics_report.py`. The final PDF goes here.
 
 The code side of this requirement is fully implemented (see the files
 below); what's still missing is real traffic to analyze, since the

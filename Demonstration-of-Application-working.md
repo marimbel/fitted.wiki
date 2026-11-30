@@ -2,6 +2,8 @@
 
 Live app: https://fitted-254620344303.us-central1.run.app
 
+_Step-by-step instructions for every screenshot: [docs/SCREENSHOT_GUIDE.md](https://github.com/marimbel/fitted/blob/main/docs/SCREENSHOT_GUIDE.md)._
+
 _Fill in each numbered item below with a screenshot once you've walked
 through the corresponding step on the live site. The walkthrough script
 underneath each item tells you exactly what to click so the screenshot

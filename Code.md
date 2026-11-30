@@ -3,14 +3,14 @@
 All code, HTML, images, media, and supporting files live in this
 repository:
 
-https://github.com/marimbel/fitted1
+https://github.com/marimbel/fitted
 
 The repo is split into `frontend/` and `backend/`, reorganized partway
 through the project once the group decided to keep both halves in one
 place rather than split across two repos:
 
 ```
-fitted1/
+fitted/
 ├── frontend/              # React SPA (App/Login) + Project 1's
 │   ├── src/                 traditional HTML/CSS/JS pages, built with Vite
 │   ├── public/
@@ -22,6 +22,9 @@ fitted1/
 │   ├── scripts/            (npm run embed-products -- warms the
 │   │                        StyleScout catalog-embeddings cache)
 │   └── tests/              (automated tests, no live credentials needed)
+├── adk/                   # the agent pipeline built with Google ADK (@google/adk)
+├── scripts/               # photo pipeline + analytics report figures
+├── docs/                  # screenshot guide, Analytics&Logging report source
 ├── Dockerfile             # multi-stage build: builds frontend/,
 │                            installs backend/, serves both from one
 │                            Cloud Run service

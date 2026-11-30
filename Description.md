@@ -1,290 +1,234 @@
 # Description
 
-**Commit history screenshot:** _paste a screenshot here. On GitHub:
-open the repo → **Insights** → **Commits**, or just the repo's main
-page's commit count link (e.g. "127 commits") → screenshot the list._
+## Commit history
 
-**Issue board screenshots (5, over time):** _once GitHub Issues exist
-for this project (one per component — see the project tracker), take
-5 screenshots of the Issues board at different points as work gets
-done, spaced out over the remaining weeks. A single screenshot taken
-right before submission does not satisfy this — it has to show
-progress over time, so start taking these now rather than waiting._
+_Screenshot: [https://github.com/marimbel/fitted/commits/main](https://github.com/marimbel/fitted/commits/main) — paste it here._
 
-## AI Agent Architecture
+## Issue board over time
 
-Fitted's recommendation flow is built from six named agents, coordinated
-by one Orchestrator, rather than a single unlabeled Gemini call.
+Five screenshots of the [Issues board](https://github.com/marimbel/fitted/issues), taken at different points in the project:
 
-### The six agents
+1. _Screenshot 1 (date):_
+2. _Screenshot 2 (date):_
+3. _Screenshot 3 (date):_
+4. _Screenshot 4 (date):_
+5. _Screenshot 5 (date):_
 
-- **Orchestrator** — the top-level agent. Decides what runs next and in
-  what order; nothing else in the backend talks to Gemini or the rule
-  checker directly.
-- **StyleAnalyst** — summarizes a user's photo analyses into a "Style
-  DNA" profile (colors, silhouettes, aesthetic, formality).
-- **LookBuilder** — proposes complete outfit looks from the product
-  catalog, using the Style DNA and the user's spoken style request.
-- **LookCritic** — reviews each look against deterministic rules (budget,
-  category completeness, avoid-words, duplicates) and its own judgment
-  (style fit, weather, occasion).
-- **Presenter** — *(planned, not yet implemented — see the TODO comment
-  in `backend/agents/orchestrator.js`)* will write a stylist note for the
-  winning look, generate a try-on preview image, and save the result.
-- **StyleScout** — *(independent of the Orchestrator)* given a reference
-  photo, searches the product catalog by visual similarity using Vertex
-  AI's multimodal embeddings (not text tags), then has Gemini curate and
-  explain the best matches. Lives in `backend/agents/styleScout.js`,
-  triggered by `POST /api/style-search`. See **Visual similarity
-  search** below.
+Work was tracked as task issues (#2–#41, grouped as Frontend/UI, Gemini API,
+Agents/ADK, Database/Cloud, Analytics/Logging, Documentation, Testing) plus one
+`component` issue per code file (listed in the tables below).
 
-`backend/agents/orchestrator.js` is the Orchestrator agent. It runs:
+## How the agents work
 
-**Orchestrator** -> StyleAnalyst (sequential, once) -> loop(LookBuilder
-<-> LookCritic, bounded at 3 iterations) -> Presenter (named, not yet
-implemented)
+One look-generation run (`backend/agents/orchestrator.js`, streamed live
+through `POST /api/looks/generate-stream`):
 
-This mirrors how Google's ADK would structure the same thing: the
-Orchestrator plays the role of a top-level `SequentialAgent`, and the
-loop inside it plays the role of a nested `LoopAgent`. The one exported
-entry point, `runOrchestrator()`, is the only place in the backend that
-talks to the agent pipeline -- `routes/looks.js` calls it and nothing
-else touches Gemini or the rule-checker directly.
+1. **Memory** loads what the agents learned about this user (`agents/memory.js`).
+2. **StyleAnalyst** writes a Style DNA from the photo analyses.
+3. **Planner** chooses tool calls; code runs them (`agents/tools.js`:
+   `searchCatalog`, `splitBudget`) to build a shortlist and budget caps.
+4. **Loop, up to 3 rounds:** LookBuilder drafts three looks → code checks the
+   hard rules (`agents/lookRules.js`: budget, real product ids, complete
+   outfit, avoid list, duplicates) → **ColorCritic, OccasionCritic and
+   StyleFitCritic** review in parallel → the **Judge** merges them, and
+   `applyRuleOverride` makes sure a hard-rule failure is never passed.
+5. **Presenter** writes a stylist note per look; the run is saved to Firestore
+   and Memory is updated.
 
-### Implementation status (updated as the tool-calling rework lands)
-
-| Agent | Status today | Planned upgrade |
-|---|---|---|
-| Orchestrator | Implemented — hard-coded sequential + loop control flow | — |
-| StyleAnalyst | Implemented as a single structured Gemini call | Real tool-calling: `getPhotoAnalyses(uid)`, `analyzeNewPhotos(uid)` |
-| LookBuilder | Implemented as a single structured Gemini call (full catalog pasted into the prompt) | Real tool-calling: `searchCatalog(filters)`, `getProduct(id)` |
-| LookCritic | Implemented as a single structured Gemini call + a code-level rule override that always has final say | Real tool-calling: `checkBudget(look, budget)`, `checkAvoidList(look, brief)` — kept as a hybrid, since the code-level check must never become optional |
-| Presenter | Not yet implemented | Tools: `renderTryOn(photo, products)`, `saveLook(uid, look)` |
-| StyleScout | Implemented — deterministic visual-similarity ranking (code) + one structured Gemini call to curate | Real tool-calling: `searchByImage(embedding)` |
-
-None of the implemented agents currently use Gemini's real function-calling
-API — each is a single prompt-in/structured-JSON-out call, with the
-*orchestration* (which step runs next) and the *rule-checking*
-(`checkLookRules()`) both handled by plain application code rather than by
-the model deciding to invoke a tool. That is the gap the "planned upgrade"
-column above is closing, and it is the task each teammate picked up at the
-Nov. 6 meeting (StyleAnalyst/LookBuilder — Marianna, LookCritic — Nico,
-Presenter — Alexandra, Orchestrator/Agent Integration — Brent).
-
-### Is each component an API endpoint or an agent tool?
-
-| Component | Endpoint or tool? | Why |
-|---|---|---|
-| P1 — Photo Analysis | Tool (planned) for StyleAnalyst: `analyzeNewPhotos(uid)` | StyleAnalyst should decide when a photo needs (re-)analyzing, not the frontend |
-| P2 — Photo Check | API endpoint | A synchronous UX gate right after upload, before any agent runs — nothing decides to invoke it |
-| P3 — Virtual Try-On | Tool (planned) for Presenter: `renderTryOn(photo, products)` | Presenter decides when the winning look is ready to render |
-| A1 — Voice Style Request | API endpoint | User-triggered, one-shot, no agent decision involved |
-| A2 — Voice Refinement | API endpoint | Parses the follow-up into structured changes that feed the *next* Orchestrator loop iteration — the loop consumes its output, it isn't called mid-reasoning |
-| StyleAnalyst | Agent | Reasons over a user's photo history to build a profile |
-| LookBuilder | Agent | Reasons over the catalog + Style DNA + request to compose looks |
-| LookCritic | Agent (hybrid) | Judges style fit beyond what code can check, but the code-level rule check runs unconditionally as a safety net regardless of whether the model also calls it as a tool |
-| Presenter | Agent | Will decide when a look is ready to present and render |
-| Orchestrator | Neither | It's the coordinator, invoked through one HTTP endpoint (`POST /api/looks/generate`) |
-| StyleScout | Agent (hybrid) | Reasons over which visually-similar candidates fit; the similarity ranking itself is a deterministic code step, same hybrid pattern as LookCritic |
-
-### Step by step: how the agents interact
-
-1. The frontend has already gathered a signed-in user's photo analyses
-   (via Google Photos or local upload + Gemini) and a parsed voice style
-   request, and calls `POST /api/looks/generate`.
-2. The **Orchestrator** calls **StyleAnalyst** once with the photo
-   analyses. StyleAnalyst returns a Style DNA profile (JSON matching
-   `styleDnaSchema`).
-3. The Orchestrator enters a loop, bounded at 3 iterations:
-   1. **LookBuilder** is called with the Style DNA, the style request,
-      and (after the first round) the previous round's critique. It
-      returns a set of candidate looks built from real product IDs.
-   2. Before LookCritic runs, plain code (`checkLookRules()`) checks
-      each look against budget, category completeness, avoid-words,
-      duplicates and unknown product IDs — the "before-agent callback,"
-      deterministic and model-free.
-   3. **LookCritic** is called with the Style DNA, the request, the
-      looks, and those rule-check results. It returns a critique:
-      `verdict: "pass" | "revise"` plus a list of issues.
-   4. `applyRuleOverride()` — the "after-agent callback" — forces
-      `verdict: "revise"` if any code-level rule failed, even if the
-      model said "pass." This is the one guarantee the whole pipeline is
-      built to prove: a hard rule violation can never be waved through,
-      regardless of what the model claims. (Proven directly by the test
-      suite in `backend/tests/orchestrator.test.js`.)
-   5. If the verdict is "pass," the loop ends early. Otherwise,
-      LookBuilder's next prompt includes every issue from the critique,
-      and the loop repeats (up to 3 rounds total).
-4. *(Planned)* **Presenter** will take the final looks and critique,
-   write a stylist note, generate a try-on preview image, and save the
-   result. Until Presenter exists, the Orchestrator saves the result
-   directly to Firestore itself.
-5. The final result — looks, critique, and a full per-iteration agent
-   trace — is returned to the frontend and rendered in the Results panel.
-
-### Visual similarity search: how StyleScout works
-
-A separate flow from the Orchestrator above, triggered by
-`POST /api/style-search` with a reference photo instead of a spoken
-style request:
-
-1. The reference photo is embedded by **Vertex AI's multimodal
-   embeddings** model (`backend/services/embeddingsService.js`) into a
-   vector describing its visual features (silhouette, color, texture).
-2. Every catalog product photo is embedded the same way — lazily on
-   first use, or ahead of time via `npm run embed-products`
-   (`backend/scripts/precomputeProductEmbeddings.js`), cached to
-   `backend/data/productEmbeddings.json`.
-3. `rankByVisualSimilarity()` (pure code, `backend/agents/styleScout.js`)
-   ranks the catalog by cosine similarity and returns the top 5 —
-   deterministic, same "code decides facts" pattern as `lookRules.js`.
-4. Gemini curates those 5: which actually fit this person's taste
-   (and Style DNA / style request, if available), with a reason each.
-
-```mermaid
-flowchart LR
-    PHOTO["Reference photo"] -->|"multimodal embedding"| VERTEX["Vertex AI<br/>Multimodal Embeddings"]
-    CATALOG[("Product catalog<br/>(10 items)")] -.->|"embedded once,<br/>cached"| VERTEX
-    VERTEX -->|"query vector"| RANK["rankByVisualSimilarity()<br/>(code, cosine similarity)"]
-    VERTEX -.->|"catalog vectors"| RANK
-    RANK -->|"top 5 candidates"| SCOUT["StyleScout<br/>(Gemini call: curate + explain)"]
-    SCOUT --> RESULT["Curated matches + reasons"]
-```
-
-### Visual workflow
-
-```mermaid
-flowchart TD
-    FE["React Frontend"] -->|"POST /api/looks/generate"| ORCH["Orchestrator"]
-    ORCH --> SA["StyleAnalyst<br/>(Gemini call)"]
-    SA -->|"Style DNA"| LB
-
-    subgraph LOOP ["Loop — bounded at 3 iterations"]
-        LB["LookBuilder<br/>(Gemini call)"] -->|"candidate looks"| RULES["checkLookRules()<br/>(code, before-agent callback)"]
-        RULES -->|"ruleCheck results"| LC["LookCritic<br/>(Gemini call)"]
-        LC -->|"critique: pass / revise"| OVERRIDE["applyRuleOverride()<br/>(code, after-agent callback)"]
-        OVERRIDE -->|"revise: issues fed back"| LB
-    end
-
-    OVERRIDE -->|"pass"| PRES["Presenter<br/>(planned, not yet implemented)"]
-    PRES -.->|"stylist note + try-on image"| FS[("Firestore: lookSets")]
-    OVERRIDE -. "today: saved directly, no Presenter yet" .-> FS
-    FS --> FE
-```
-
-### APIs and tools used to build this
-
-- **Gemini API** (`@google/generative-ai` Node SDK) — every structured
-  call: photo analysis, voice parsing, and all three implemented agents.
-- **Vertex AI Multimodal Embeddings** (`multimodalembedding@001`, via
-  REST + `google-auth-library`) — turns a photo into a vector for
-  StyleScout's visual-similarity search.
-- **Google Identity Services** — real "Sign in with Google" (ID token)
-  plus a separate OAuth consent flow for Google Photos access.
-- **Google Photos Picker API** — lets a signed-in user pick photos from
-  their own Google Photos library without granting broad library access.
-- **Firestore** (`@google-cloud/firestore`) — persistence for photo
-  analyses, style requests, generated look sets, and saved looks.
-- **Google Cloud Logging** (`@google-cloud/logging`) — structured logs
-  from both the backend and (relayed through `POST /api/logs`) the
-  frontend, in one shared log stream.
-- **Google Analytics 4** — client-side via `react-ga4`, server-side via
-  the GA4 Measurement Protocol (a direct HTTPS call, since GA4 has no
-  server-side SDK).
-- **Browser MediaRecorder API** — live voice recording in the browser.
-- **Express** — the backend's routing and middleware.
-- **Cloud Run** — single-container deployment (multi-stage Docker build
-  serving both the built frontend and the API from one origin).
-
+Design rule: the model judges taste, code decides facts. The same pipeline is
+built with Google ADK in `adk/fitted_stylist/agent.js` (SequentialAgent,
+LoopAgent, ParallelAgent, LlmAgent, FunctionTool, a before-agent callback and
+a custom Judge agent). Two more agents: **Find Similar Styles**
+(`agents/similarStyles.js`: StyleReader → SearchPlanner → Google Shopping →
+Ranker) and **StyleScout** (`agents/styleScout.js`: Vertex AI image embeddings
++ Gemini curation). The [Architecture page](https://fitted-254620344303.us-central1.run.app/architecture.html) shows the
+diagram.
 
 ## Major code files
 
-### Backend (`backend/`)
-- `app.js` — Express entry point; mounts every route (including
-  `/api/logs`), serves the built frontend as static files in
-  production, sets the JSON body size limit (photos/audio arrive as
-  base64), starts the server.
-- `middleware/verifyGoogleToken.js` — verifies the Google ID token sent
-  with every request and attaches the signed-in user's id/email/name to
-  `req.user`.
-- `config/firestore.js` — the one shared Firestore client every other
-  file imports from.
-- `services/geminiService.js` — every Gemini API call in the app goes
-  through here: `analyzeOutfitPhoto()`, `parseVoiceRequest()`, and the
-  shared `generateStructured()` helper the agent pipeline reuses. Also
-  where every Gemini call is tracked (GA4) and logged (Cloud Logging).
-- `services/googlePhotosService.js` — creates/polls a Google Photos
-  Picker session and downloads the bytes of whatever the user picked;
-  also tracked and logged.
-- `services/analyticsService.js` — sends server-side events to GA4 via
-  the Measurement Protocol (no browser SDK available server-side).
-- `services/loggingService.js` — writes structured entries to Google
-  Cloud Logging, tagged by `source: "backend"` or `"frontend"`.
-- `agents/schemas.js` — the exact JSON shape Gemini is constrained to
-  return at each step (Style DNA, a look set, LookCritic's critique).
-- `agents/lookRules.js` — deterministic (non-AI) checks: budget math,
-  unknown product ids, category completeness, avoid-words, duplicates.
-- `agents/orchestrator.js` — the Orchestrator agent itself: coordinates
-  StyleAnalyst, then a bounded LookBuilder ⇄ LookCritic loop (max 3
-  iterations) with a rule-check callback that can override the model's
-  verdict. Presenter is named here as a planned 4th agent, not yet
-  implemented (see the TODO comment in the file).
-- `agents/styleScout.js` — the StyleScout agent: ranks the product
-  catalog by visual similarity to a reference photo (deterministic
-  code step), then one Gemini call to curate the top matches.
-  Independent of orchestrator.js.
-- `services/embeddingsService.js` — calls Vertex AI's multimodal
-  embeddings model (REST + `google-auth-library`, same auth pattern as
-  the rest of the backend) and exposes `cosineSimilarity()`.
-- `scripts/precomputeProductEmbeddings.js` — one-time script
-  (`npm run embed-products`) that embeds every catalog photo ahead of
-  time, so StyleScout doesn't re-embed the catalog on every cold start.
-- `routes/auth.js`, `routes/photos.js`, `routes/audio.js`,
-  `routes/looks.js`, `routes/logs.js`, `routes/styleSearch.js` — the
-  HTTP endpoints the frontend
-  calls, each thin and delegating to the services/agents above.
-  `routes/logs.js` is the relay the frontend posts its own log events
-  to, so client-side and server-side logging land in the same stream.
-- `data/products.js` — the server-side copy of the product catalog,
-  used to validate looks the agents propose.
-- `tests/lookRules.test.js`, `tests/orchestrator.test.js`,
-  `tests/styleScout.test.js` — automated
-  tests (Node's built-in test runner) covering the rule-check logic and
-  the full Orchestrator flow, including the "a hard rule failure always
-  forces revise" guarantee, with no live Gemini or Firestore calls.
+### Backend core
 
-### Frontend (`frontend/src/`)
-- `App.jsx` — root component for the React SPA; owns the lifted state
-  (photo, selected product, favorites) shared across the Shop /
-  Fitting Room / My Looks pages, and tracks SPA route-change pageviews.
-- `LoginApp.jsx` — Project 1's intentionally-simulated login/Create
-  Account flow (never connects to a real backend — see the course
-  spec for that page); separate from the real Google sign-in below.
-- `pages/FittingRoomPage.jsx` — the main page: the Project 1 two-column
-  layout, plus the Project 2 "Get AI Style Recommendations" section
-  (real Google sign-in, Google Photos import, voice recording,
-  generated looks).
-- `pages/MyLooksPage.jsx`, `pages/ShopPage.jsx` — the other two SPA
-  routes.
-- `hooks/useGoogleAuth.js` — wraps Google Identity Services: the real
-  "Sign in with Google" (ID token) plus the separate OAuth consent flow
-  for Google Photos access (access token) — two different scopes/tokens
-  by design.
-- `hooks/useGooglePhotosPicker.js` — drives the Photos Picker session
-  create/poll/analyze flow against the backend.
-- `hooks/useVoiceRecorder.js` — wraps the browser's MediaRecorder API
-  and sends the result to the backend for parsing.
-- `components/GoogleSignInButton.jsx`, `StyleRequestRecorder.jsx`,
-  `LookResultsPanel.jsx` — the Project 2 UI pieces that aren't in the
-  reused Project 1 component set.
-- `services/apiClient.js` — the one shared `fetch()` wrapper every
-  backend call goes through.
-- `services/analytics.js` — wraps `react-ga4` for client-side GA4
-  tracking (page views + custom events).
-- `services/logger.js` — fire-and-forget POST to `/api/logs`, so
-  frontend events land in the same Cloud Logging stream as the backend.
-- `services/tryOnService.js` — Project 1's simulated single-item
-  try-on; kept as-is and still used by the original flow.
-- `data/products.js` — the mock product catalog (frontend's copy; the
-  backend has its own copy in `backend/data/products.js` used to
-  validate agent output independently).
+| File | What it does | Issue |
+|---|---|---|
+| [`backend/app.js`](https://github.com/marimbel/fitted/blob/main/backend/app.js) | Entry point for the Fitted backend. | #50 |
+| [`backend/data/products.js`](https://github.com/marimbel/fitted/blob/main/backend/data/products.js) | Server-side copy of the same mock catalog the frontend uses looks LookBuilder proposes — checking a product id is real and summing real prices for the budget rule — without the backend depending on frontend source files  | #84 |
+
+### Backend routes (`backend/routes/`)
+
+| File | What it does | Issue |
+|---|---|---|
+| [`backend/routes/audio.js`](https://github.com/marimbel/fitted/blob/main/backend/routes/audio.js) | POST /api/audio/parse Body: { audioBase64, mimeType } — a clip recorded live by the frontend's useVoiceRecorder (MediaRecorder API). | #51 |
+| [`backend/routes/auth.js`](https://github.com/marimbel/fitted/blob/main/backend/routes/auth.js) | Account endpoints. | #52 |
+| [`backend/routes/closet.js`](https://github.com/marimbel/fitted/blob/main/backend/routes/closet.js) | GET /api/closet  -> { ids, items } PUT /api/closet  { ids, items } -> { ok: true } Stored at users/{uid}/closet/main. | #53 |
+| [`backend/routes/logs.js`](https://github.com/marimbel/fitted/blob/main/backend/routes/logs.js) | The frontend half of the "Google Cloud Logging" requirement. | #54 |
+| [`backend/routes/looks.js`](https://github.com/marimbel/fitted/blob/main/backend/routes/looks.js) | POST /api/looks/generate Body: { photoAnalyses, styleRequest } — runs the full agent pipeline (agents/orchestrator.js) and returns the generated looks plus the critique trace (how many loop iterations, what LookCritic fl | #55 |
+| [`backend/routes/photos.js`](https://github.com/marimbel/fitted/blob/main/backend/routes/photos.js) | All routes here are protected by verifyAuthToken, which checks the ID token (Authorization header) and sets req.user. | #56 |
+| [`backend/routes/shop.js`](https://github.com/marimbel/fitted/blob/main/backend/routes/shop.js) | GET /api/shop/products Returns Fitted's standalone Shop page catalog, sourced live from Shopify's Mock Shop (see services/mockShopService.js) -- a real external commerce API, not data stored in this repo. | #57 |
+| [`backend/routes/similarStyles.js`](https://github.com/marimbel/fitted/blob/main/backend/routes/similarStyles.js) | POST /api/similar-styles Body: { likedItems: [{ id, name, category, image }] }   (1-6 items) returns { groups, summary, searchesUsed, trace }. | #58 |
+| [`backend/routes/styleSearch.js`](https://github.com/marimbel/fitted/blob/main/backend/routes/styleSearch.js) | POST /api/style-search Body: { imageBase64, styleDna?, styleRequest? | #59 |
+| [`backend/routes/tryOn.js`](https://github.com/marimbel/fitted/blob/main/backend/routes/tryOn.js) | POST /api/try-on Body: { personImageBase64, productImageUrl } Runs the real Vertex AI Virtual Try-On model (services/ virtualTryOnService.js) and returns one real generated image, in whatever pose was in personImageBase6 | #60 |
+
+### Backend services (`backend/services/`)
+
+| File | What it does | Issue |
+|---|---|---|
+| [`backend/services/analyticsService.js`](https://github.com/marimbel/fitted/blob/main/backend/services/analyticsService.js) | Server-side half of the GA4 "Analytics Implementation & Comparison" requirement. | #61 |
+| [`backend/services/apiCallTracking.js`](https://github.com/marimbel/fitted/blob/main/backend/services/apiCallTracking.js) | One helper so EVERY external API call is recorded the same way, as the Analytics & Logging requirement asks: - a Cloud Logging entry (loggingService.js): what happened, how long it took, and the error if it failed - a GA | #62 |
+| [`backend/services/embeddingsService.js`](https://github.com/marimbel/fitted/blob/main/backend/services/embeddingsService.js) | Wraps Google Cloud's Vertex AI Multimodal Embeddings model (multimodalembedding@001) -- turns an image into a fixed-length vector of numbers that captures its visual features (silhouette, color, texture, pattern), so two | #63 |
+| [`backend/services/geminiService.js`](https://github.com/marimbel/fitted/blob/main/backend/services/geminiService.js) | Every call to the Gemini API goes through this one file — mirrors the same "single point of integration" idea as Project 1's simulateTryOn() in tryOnService.js. | #64 |
+| [`backend/services/googlePhotosService.js`](https://github.com/marimbel/fitted/blob/main/backend/services/googlePhotosService.js) | Wraps the Google Photos Picker API. | #65 |
+| [`backend/services/imaginedAngleService.js`](https://github.com/marimbel/fitted/blob/main/backend/services/imaginedAngleService.js) | Generates a SPECULATIVE side or back view of a person from their real front Virtual Try-On result (services/virtualTryOnService.js). | #66 |
+| [`backend/services/loggingService.js`](https://github.com/marimbel/fitted/blob/main/backend/services/loggingService.js) | The "Google Cloud Logging" requirement: every call this backend makes to an external API (Gemini, Google Photos Picker) is logged here, in addition to being tracked as a GA4 event (analyticsService.js). | #67 |
+| [`backend/services/mockShopService.js`](https://github.com/marimbel/fitted/blob/main/backend/services/mockShopService.js) | Fetches a real, live external product catalog from Shopify's Mock Shop -- a public GraphQL Storefront API endpoint Shopify runs specifically for development and demos, with no signup, API key, or business account require | #68 |
+| [`backend/services/shoppingSearchService.js`](https://github.com/marimbel/fitted/blob/main/backend/services/shoppingSearchService.js) | The "web shopping" tool the Find Similar Styles agent calls: one search on Google Shopping (via SerpApi, https://serpapi.com/google-shopping-api) returns real products with a price, store and buy link. | #69 |
+| [`backend/services/usageLimits.js`](https://github.com/marimbel/fitted/blob/main/backend/services/usageLimits.js) | Per-user daily limits for features that spend a shared paid/limited quota -- e.g. | #70 |
+| [`backend/services/virtualTryOnService.js`](https://github.com/marimbel/fitted/blob/main/backend/services/virtualTryOnService.js) | Wraps Google Cloud's Vertex AI Virtual Try-On model (virtual-try-on-001) -- given a photo of a person and a photo of a garment, returns one generated image of that person wearing that garment. | #71 |
+
+### Agents (`backend/agents/`)
+
+| File | What it does | Issue |
+|---|---|---|
+| [`backend/agents/lookRules.js`](https://github.com/marimbel/fitted/blob/main/backend/agents/lookRules.js) | The hard, deterministic rules LookCritic checks before the model weighs in at all — per the proposal response: "these are facts, so the model never has to do arithmetic." This file is plain code, not an agent; the Orches | #72 |
+| [`backend/agents/memory.js`](https://github.com/marimbel/fitted/blob/main/backend/agents/memory.js) | Long-term memory for the agents, one Firestore document per user: users/{uid}/agentMemory/profile = { styleDna,        // last Style DNA, so StyleAnalyst refines instead of starting over ruleCounts,      // how often eac | #73 |
+| [`backend/agents/orchestrator.js`](https://github.com/marimbel/fitted/blob/main/backend/agents/orchestrator.js) | The Orchestrator: coordinates Fitted's styling agents for one request. | #74 |
+| [`backend/agents/schemas.js`](https://github.com/marimbel/fitted/blob/main/backend/agents/schemas.js) | Structured-output schemas enforced on Gemini's responses within the agent pipeline. | #75 |
+| [`backend/agents/similarStyles.js`](https://github.com/marimbel/fitted/blob/main/backend/agents/similarStyles.js) | Find Similar Styles -- takes the items a user hearted (from Inspiration or the catalog) and finds real, buyable products like them online. | #76 |
+| [`backend/agents/styleScout.js`](https://github.com/marimbel/fitted/blob/main/backend/agents/styleScout.js) | StyleScout -- a sixth named agent, independent of the Orchestrator's StyleAnalyst -> loop(LookBuilder <-> LookCritic) flow in orchestrator.js. | #77 |
+| [`backend/agents/tools.js`](https://github.com/marimbel/fitted/blob/main/backend/agents/tools.js) | The tools the Planner agent can call. | #78 |
+
+### Google ADK agents (`adk/`)
+
+| File | What it does | Issue |
+|---|---|---|
+| [`adk/fitted_stylist/agent.js`](https://github.com/marimbel/fitted/blob/main/adk/fitted_stylist/agent.js) | Fitted's stylist pipeline built with Google's Agent Development Kit (ADK for JavaScript, package @google/adk). | #148 |
+
+### Backend middleware and config
+
+| File | What it does | Issue |
+|---|---|---|
+| [`backend/middleware/rateLimiters.js`](https://github.com/marimbel/fitted/blob/main/backend/middleware/rateLimiters.js) | Request rate limiting (express-rate-limit) -- the app-level answer to "what about someone hammering our endpoints?". | #79 |
+| [`backend/middleware/verifyAuthToken.js`](https://github.com/marimbel/fitted/blob/main/backend/middleware/verifyAuthToken.js) | The auth check every protected route uses. | #80 |
+| [`backend/middleware/verifyGoogleToken.js`](https://github.com/marimbel/fitted/blob/main/backend/middleware/verifyGoogleToken.js) | Verifies a Google ID token -- what the frontend gets from "Sign in with Google" (Google Identity Services). | #81 |
+| [`backend/config/firebaseAdmin.js`](https://github.com/marimbel/fitted/blob/main/backend/config/firebaseAdmin.js) | One shared Firebase ADMIN SDK instance for the backend -- the server-side, trusted half of Firebase Authentication. | #82 |
+| [`backend/config/firestore.js`](https://github.com/marimbel/fitted/blob/main/backend/config/firestore.js) | Single shared Firestore client for the whole backend. | #83 |
+
+### React entry points
+
+| File | What it does | Issue |
+|---|---|---|
+| [`frontend/src/App.jsx`](https://github.com/marimbel/fitted/blob/main/frontend/src/App.jsx) | The root component of the Virtual Fitting Room SPA. | #85 |
+| [`frontend/src/LoginApp.jsx`](https://github.com/marimbel/fitted/blob/main/frontend/src/LoginApp.jsx) | Root component for the Login page. | #86 |
+| [`frontend/src/main-app.jsx`](https://github.com/marimbel/fitted/blob/main/frontend/src/main-app.jsx) | Entry point for app.html: starts analytics and mounts the Virtual Fitting Room React app. | #87 |
+| [`frontend/src/main-login.jsx`](https://github.com/marimbel/fitted/blob/main/frontend/src/main-login.jsx) | Entry point for login.html: starts analytics and mounts the Login React app. | #88 |
+
+### React pages (`frontend/src/pages/`)
+
+| File | What it does | Issue |
+|---|---|---|
+| [`frontend/src/pages/FittingRoomPage.jsx`](https://github.com/marimbel/fitted/blob/main/frontend/src/pages/FittingRoomPage.jsx) | The Fitting Room: photo input, voice/text style request, LookBuilder, live agent trace, results and Find Similar Styles. | #112 |
+| [`frontend/src/pages/GooglePhotosPage.jsx`](https://github.com/marimbel/fitted/blob/main/frontend/src/pages/GooglePhotosPage.jsx) | A dedicated SPA tab for importing and managing Google Photos, kept separate from the Fitting Room's own photo upload (which is for a single local file). | #113 |
+| [`frontend/src/pages/MyLooksPage.jsx`](https://github.com/marimbel/fitted/blob/main/frontend/src/pages/MyLooksPage.jsx) | My Looks: saved looks and My Closet items. | #114 |
+| [`frontend/src/pages/ShopPage.jsx`](https://github.com/marimbel/fitted/blob/main/frontend/src/pages/ShopPage.jsx) | A dedicated full-catalog browsing view, reusing the exact same CategoryFilter and ProductGrid components as the Fitting Room page. | #115 |
+
+### React components (`frontend/src/components/`)
+
+| File | What it does | Issue |
+|---|---|---|
+| [`frontend/src/components/AddStylesModal.jsx`](https://github.com/marimbel/fitted/blob/main/frontend/src/components/AddStylesModal.jsx) | The Fitting Room's "+ Add more Styles" popup -- a nested-in-the-page modal (Modal.jsx), not a separate window. | #89 |
+| [`frontend/src/components/AgentTracePanel.jsx`](https://github.com/marimbel/fitted/blob/main/frontend/src/components/AgentTracePanel.jsx) | Shows the agents at work: one row per Orchestrator step, filled in live while looks are generated (events from services/agentStream.js), and kept afterwards as "How these looks were made". | #90 |
+| [`frontend/src/components/CategoryFilter.jsx`](https://github.com/marimbel/fitted/blob/main/frontend/src/components/CategoryFilter.jsx) | A row of pill-style buttons for filtering the product grid by category. | #91 |
+| [`frontend/src/components/EmailAuthCard.jsx`](https://github.com/marimbel/fitted/blob/main/frontend/src/components/EmailAuthCard.jsx) | Fitted's second REAL way to sign in: an email + password account, created and checked by Firebase Authentication (see services/emailAuthService.js for exactly what goes where). | #92 |
+| [`frontend/src/components/ExploreStyleModal.jsx`](https://github.com/marimbel/fitted/blob/main/frontend/src/components/ExploreStyleModal.jsx) | The Fitting Room's "Explore Your Style" guided entry point -- a popup (Modal.jsx) that first asks what kind of exploration the user wants, THEN shows the matching choices. | #93 |
+| [`frontend/src/components/FavoritesButton.jsx`](https://github.com/marimbel/fitted/blob/main/frontend/src/components/FavoritesButton.jsx) | A small, reusable heart-icon toggle button. | #94 |
+| [`frontend/src/components/FindSimilarModal.jsx`](https://github.com/marimbel/fitted/blob/main/frontend/src/components/FindSimilarModal.jsx) | Shows the items the user hearted (My Closet), lets them pick up to MAX_PICK, and asks the Find Similar Styles agent for real products like them online. | #95 |
+| [`frontend/src/components/GeminiCallDetails.jsx`](https://github.com/marimbel/fitted/blob/main/frontend/src/components/GeminiCallDetails.jsx) | A small "How Gemini was used" disclosure under a photo analysis or a voice request. | #96 |
+| [`frontend/src/components/GoogleSignInButton.jsx`](https://github.com/marimbel/fitted/blob/main/frontend/src/components/GoogleSignInButton.jsx) | Shows a Fitted-styled "Sign in with Google" button. | #97 |
+| [`frontend/src/components/LoginForm.jsx`](https://github.com/marimbel/fitted/blob/main/frontend/src/components/LoginForm.jsx) | A controlled form: every input's value comes from state owned by the parent (LoginApp) and every keystroke is reported back up through `onUsernameChange` / `onPasswordChange`. | #98 |
+| [`frontend/src/components/LookBuilderModal.jsx`](https://github.com/marimbel/fitted/blob/main/frontend/src/components/LookBuilderModal.jsx) | The LookBuilder quiz popup: rounds of example photo pairs that build a style profile. | #99 |
+| [`frontend/src/components/LookResultsPanel.jsx`](https://github.com/marimbel/fitted/blob/main/frontend/src/components/LookResultsPanel.jsx) | Shows the result of the agent pipeline (POST /api/looks/generate): the recommended looks, which rule checks each one passed or failed, and the critique summary — including how many loop iterations it took, which is the c | #100 |
+| [`frontend/src/components/Modal.jsx`](https://github.com/marimbel/fitted/blob/main/frontend/src/components/Modal.jsx) | A small, generic "popup nested in the page" component -- the exact already used for its sign-in popup, pulled out into its own reusable component now that two more features need the same thing (see This is a real DOM ele | #101 |
+| [`frontend/src/components/Navbar.jsx`](https://github.com/marimbel/fitted/blob/main/frontend/src/components/Navbar.jsx) | The main Fitted site navigation, re-implemented as a React component so it can be rendered at the top of both React pages (App and Login). | #102 |
+| [`frontend/src/components/PhotoUploader.jsx`](https://github.com/marimbel/fitted/blob/main/frontend/src/components/PhotoUploader.jsx) | A small control -- not a preview box -- that lets the user pick an image from their own computer (or import one from Google Photos). | #103 |
+| [`frontend/src/components/ProductCard.jsx`](https://github.com/marimbel/fitted/blob/main/frontend/src/components/ProductCard.jsx) | Renders a single product. | #104 |
+| [`frontend/src/components/ProductGrid.jsx`](https://github.com/marimbel/fitted/blob/main/frontend/src/components/ProductGrid.jsx) | Lays out a list of products as ProductCards using Bootstrap's responsive grid classes (col-6 / col-md-4 / col-lg-4 below). | #105 |
+| [`frontend/src/components/RegisterForm.jsx`](https://github.com/marimbel/fitted/blob/main/frontend/src/components/RegisterForm.jsx) | The "Create Account" panel. | #106 |
+| [`frontend/src/components/SelectedProduct.jsx`](https://github.com/marimbel/fitted/blob/main/frontend/src/components/SelectedProduct.jsx) | Shows the Fitting Room's current try-on QUEUE -- every product the user has selected (click "Select" on a card, or drag one onto the Stage), not just one. | #107 |
+| [`frontend/src/components/SpaTabs.jsx`](https://github.com/marimbel/fitted/blob/main/frontend/src/components/SpaTabs.jsx) | The Virtual Fitting Room's own internal navigation (Shop / Fitting Room / My Looks). | #108 |
+| [`frontend/src/components/StyleRequestRecorder.jsx`](https://github.com/marimbel/fitted/blob/main/frontend/src/components/StyleRequestRecorder.jsx) | Record a spoken style request, listen back, then send it to Gemini. | #109 |
+| [`frontend/src/components/StyleScoutResultsPanel.jsx`](https://github.com/marimbel/fitted/blob/main/frontend/src/components/StyleScoutResultsPanel.jsx) | Shows the result of the StyleScout agent (POST /api/style-search, agents/styleScout.js): a deterministic visual-similarity ranking step (candidates, each with a `similarity` score) curated and explained by one Gemini cal | #110 |
+| [`frontend/src/components/TryOnPanel.jsx`](https://github.com/marimbel/fitted/blob/main/frontend/src/components/TryOnPanel.jsx) | The Fitting Room's full-width "Stage": a photo-studio-style backdrop (with a swatch picker for its color) that shows, in order: 1. | #111 |
+
+### React hooks (`frontend/src/hooks/`)
+
+| File | What it does | Issue |
+|---|---|---|
+| [`frontend/src/hooks/useBackgroundRemoval.js`](https://github.com/marimbel/fitted/blob/main/frontend/src/hooks/useBackgroundRemoval.js) | Strips the background out of whatever image is currently on the Stage (the uploaded photo, or the real Virtual Try-On result) so the person shows as a clean cutout against the Stage's own colored backdrop, instead of car | #116 |
+| [`frontend/src/hooks/useGoogleAuth.js`](https://github.com/marimbel/fitted/blob/main/frontend/src/hooks/useGoogleAuth.js) | Wraps Google Identity Services (the <script src="https://accounts. | #117 |
+| [`frontend/src/hooks/useGooglePhotosPicker.js`](https://github.com/marimbel/fitted/blob/main/frontend/src/hooks/useGooglePhotosPicker.js) | Drives the Google Photos Picker flow end to end: create session, wait for the pick, analyze the photos. | #118 |
+| [`frontend/src/hooks/useVoiceRecorder.js`](https://github.com/marimbel/fitted/blob/main/frontend/src/hooks/useVoiceRecorder.js) | Records a short voice clip with the browser's MediaRecorder API, lets the user review it, and only then sends it to the backend for Gemini to transcribe and parse (POST /api/audio/parse). | #119 |
+
+### Frontend services (`frontend/src/services/`)
+
+| File | What it does | Issue |
+|---|---|---|
+| [`frontend/src/services/agentStream.js`](https://github.com/marimbel/fitted/blob/main/frontend/src/services/agentStream.js) | Calls POST /api/looks/generate-stream and reads its Server-Sent Events as they arrive, so the Fitting Room can show each agent step live (Memory, StyleAnalyst, Planner, LookBuilder, the critic panel, Judge, Presenter). | #120 |
+| [`frontend/src/services/analytics.js`](https://github.com/marimbel/fitted/blob/main/frontend/src/services/analytics.js) | Client-side half of the GA4 "Analytics Implementation & Comparison" requirement, using Google's own react-ga4 SDK. | #121 |
+| [`frontend/src/services/apiClient.js`](https://github.com/marimbel/fitted/blob/main/frontend/src/services/apiClient.js) | Small shared fetch wrapper for calling the Express backend — the Project 2 counterpart to tryOnService.js's "one place to change the API call" idea. | #122 |
+| [`frontend/src/services/authSession.js`](https://github.com/marimbel/fitted/blob/main/frontend/src/services/authSession.js) | Persists the signed-in user across page loads using localStorage, so signing in once (on the Login page, or inside the Fitting Room) carries over to every other page on the site. | #123 |
+| [`frontend/src/services/closetStorage.js`](https://github.com/marimbel/fitted/blob/main/frontend/src/services/closetStorage.js) | Saves "My Closet" in the browser's localStorage so it survives page reloads AND is shared between the React app (app.html) and the plain HTML/JS Inspiration page (inspiration.html), which saves items into the same two ke | #124 |
+| [`frontend/src/services/closetSync.js`](https://github.com/marimbel/fitted/blob/main/frontend/src/services/closetSync.js) | Syncs My Closet with Firestore for signed-in users (backend routes/closet.js), so it follows them to other devices. | #125 |
+| [`frontend/src/services/emailAuthService.js`](https://github.com/marimbel/fitted/blob/main/frontend/src/services/emailAuthService.js) | Email + password sign-up and sign-in, backed by Firebase Authentication. | #126 |
+| [`frontend/src/services/findSimilarService.js`](https://github.com/marimbel/fitted/blob/main/frontend/src/services/findSimilarService.js) | Calls the Find Similar Styles agent (backend agents/similarStyles.js). | #127 |
+| [`frontend/src/services/logger.js`](https://github.com/marimbel/fitted/blob/main/frontend/src/services/logger.js) | Frontend half of the "Google Cloud Logging" requirement. | #128 |
+| [`frontend/src/services/profileService.js`](https://github.com/marimbel/fitted/blob/main/frontend/src/services/profileService.js) | Reads/writes the signed-in user's own profile document in Firestore (users/{uid}) through the backend -- see backend/routes/auth.js. | #129 |
+| [`frontend/src/services/styleRequestService.js`](https://github.com/marimbel/fitted/blob/main/frontend/src/services/styleRequestService.js) | The typed-text counterpart to useVoiceRecorder.js's voice path -- isolates the one real API call (POST /api/audio/parse-text) behind a single function, same pattern as tryOnService.js's requestTryOn. | #130 |
+| [`frontend/src/services/styleScoutService.js`](https://github.com/marimbel/fitted/blob/main/frontend/src/services/styleScoutService.js) | Isolates the real StyleScout agent call (POST /api/style-search) behind one function, same pattern as every other *Service.js file in this folder. | #131 |
+| [`frontend/src/services/tryOnService.js`](https://github.com/marimbel/fitted/blob/main/frontend/src/services/tryOnService.js) | Isolates the "virtual try-on" operation behind a single function, `requestTryOn`, so the rest of the app never calls the backend's /api/try-on endpoint directly. | #132 |
+
+### Frontend data (`frontend/src/data/`)
+
+| File | What it does | Issue |
+|---|---|---|
+| [`frontend/src/data/lookBuilderPhotos.js`](https://github.com/marimbel/fitted/blob/main/frontend/src/data/lookBuilderPhotos.js) | GENERATED by scripts/build_lookbuilder_photos.py from the example photos in LookAgentBuilder/ -- re-run that script instead of editing this file by hand. | #133 |
+| [`frontend/src/data/lookBuilderTaxonomy.js`](https://github.com/marimbel/fitted/blob/main/frontend/src/data/lookBuilderTaxonomy.js) | The choices the LookBuilder popup (components/LookBuilderModal.jsx) walks through AFTER its photo comparisons: who the look is for, then the season, then the kind of piece for that season. | #134 |
+| [`frontend/src/data/products.js`](https://github.com/marimbel/fitted/blob/main/frontend/src/data/products.js) | Mock product catalog for the Virtual Fitting Room. | #135 |
+| [`frontend/src/data/styleArchetypes.js`](https://github.com/marimbel/fitted/blob/main/frontend/src/data/styleArchetypes.js) | The "Explore by Style" half of the Fitting Room's Explore Your Style flow (ExploreStyleModal.jsx) -- a trimmed copy of the Runway Edit and Style entries from the Inspiration page's own categoryData (public/js/inspiration | #136 |
+
+### HTML pages (`frontend/`)
+
+| File | What it does | Issue |
+|---|---|---|
+| [`frontend/about.html`](https://github.com/marimbel/fitted/blob/main/frontend/about.html) | Project 1 About page (HTML/CSS/JS + Bootstrap). | #141 |
+| [`frontend/app.html`](https://github.com/marimbel/fitted/blob/main/frontend/app.html) | HTML shell that mounts the React Virtual Fitting Room SPA. | #142 |
+| [`frontend/architecture.html`](https://github.com/marimbel/fitted/blob/main/frontend/architecture.html) | Agent Architecture page: interactive diagram of the agent pipeline. | #143 |
+| [`frontend/contact.html`](https://github.com/marimbel/fitted/blob/main/frontend/contact.html) | Project 1 Contact page with a validated form. | #144 |
+| [`frontend/index.html`](https://github.com/marimbel/fitted/blob/main/frontend/index.html) | Home page: launches the Fitted app. | #145 |
+| [`frontend/inspiration.html`](https://github.com/marimbel/fitted/blob/main/frontend/inspiration.html) | Inspiration (Look Book) page: seasons and styles, with hearts that save to My Closet. | #146 |
+| [`frontend/login.html`](https://github.com/marimbel/fitted/blob/main/frontend/login.html) | Minimal HTML shell that mounts the React Login app. | #147 |
+
+### Project 1 page scripts (`frontend/public/js/`)
+
+| File | What it does | Issue |
+|---|---|---|
+| [`frontend/public/js/architecture.js`](https://github.com/marimbel/fitted/blob/main/frontend/public/js/architecture.js) | Hover interaction for the Agent Architecture page's pipeline diagram. | #137 |
+| [`frontend/public/js/contact.js`](https://github.com/marimbel/fitted/blob/main/frontend/public/js/contact.js) | Client-side validation and a simulated submission for the Contact page. | #138 |
+| [`frontend/public/js/inspiration.js`](https://github.com/marimbel/fitted/blob/main/frontend/public/js/inspiration.js) | Vanilla-JS click-through routing for the Inspiration (Look Book) page. | #139 |
+| [`frontend/public/js/main.js`](https://github.com/marimbel/fitted/blob/main/frontend/public/js/main.js) | Shared vanilla-JS behavior loaded on every traditional HTML page (Home, About, Contact). | #140 |
+
+### Scripts (`scripts/`)
+
+| File | What it does | Issue |
+|---|---|---|
+| [`scripts/analytics_report.py`](https://github.com/marimbel/fitted/blob/main/scripts/analytics_report.py) | Pulls GA4 and Cloud Logging data and draws the figures for the Analytics&Logging report. | #149 |
+| [`scripts/build_inspiration_photos.py`](https://github.com/marimbel/fitted/blob/main/scripts/build_inspiration_photos.py) | Turns the raw photos in inspiration/ (hand-picked, or downloaded by scripts/fetch_inspiration_images.py) into what the Inspiration (Look Book) page's detail views load: 1. | #150 |
+| [`scripts/build_lookbuilder_photos.py`](https://github.com/marimbel/fitted/blob/main/scripts/build_lookbuilder_photos.py) | Turns the raw example photos in LookAgentBuilder/ into what the LookBuilder popup (frontend/src/components/LookBuilderModal.jsx) actually loads: 1. | #151 |
+| [`scripts/fetch_inspiration_images.py`](https://github.com/marimbel/fitted/blob/main/scripts/fetch_inspiration_images.py) | Finds clothing photos on the web (SerpApi Google Images) and files them into the Inspiration folders. | #152 |
+| [`scripts/prepare_cutout_upload.py`](https://github.com/marimbel/fitted/blob/main/scripts/prepare_cutout_upload.py) | Packs the Inspiration photos that still need background removal into one compact folder for Google Colab (scripts/colab_remove_backgrounds.ipynb), where a free GPU does the work in minutes instead of hours on a laptop. | #153 |
+| [`scripts/remove_backgrounds.py`](https://github.com/marimbel/fitted/blob/main/scripts/remove_backgrounds.py) | Gives Inspiration photos a clean lookbook look: removes each photo's background, keeps the person + outfit (or the product, for shoe/bag shots), and places it on Fitted's cream color, framed consistently at the same 3:4  | #154 |
+| [`scripts/upload_images_to_gcs.sh`](https://github.com/marimbel/fitted/blob/main/scripts/upload_images_to_gcs.sh) | Uploads Inspiration images to a Cloud Storage bucket (optional image hosting). | #155 |
+
+### Deployment
+
+| File | What it does | Issue |
+|---|---|---|
+| [`Dockerfile`](https://github.com/marimbel/fitted/blob/main/Dockerfile) | Builds the production image: compiles the React frontend and packages it with the Express backend for Cloud Run. | #156 |

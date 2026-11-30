@@ -5,6 +5,7 @@ one-paragraph description and the live app URL.
 
 ## Pages
 
+- [Proposal](Proposal) — the Project 2 proposal PDF.
 - [Intro](Intro) — what the app is, and the deployed URL.
 - [Description](Description) — major code files, commit history, issue board.
 - [Demonstration of Application working](Demonstration-of-Application-working) — step-by-step proof the app works end to end.
