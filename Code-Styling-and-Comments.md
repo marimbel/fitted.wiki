@@ -30,9 +30,6 @@
   (the ID-token vs. access-token distinction in `useGoogleAuth.js`, the
   rule-override callback in `orchestrator.js`, the lifted-state pattern
   in `App.jsx`) has an inline comment explaining *why*, not just *what*.
-  `// TODO` comments mark work intentionally deferred to a later phase
-  (e.g. the Presenter agent in `orchestrator.js`) rather than leaving
-  it unexplained.
 - **Consistency with Project 1:** the new Project 2 code follows the
   same conventions already established in Project 1 (see the root
   README's "Code Quality" notes) rather than introducing a different
