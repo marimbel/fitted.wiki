@@ -2,26 +2,35 @@
 
 ## Commit history
 
-_Screenshot: [https://github.com/marimbel/fitted/commits/main](https://github.com/marimbel/fitted/commits/main) — paste it here._
+_Screenshot: [https://github.com/marimbel/fitted/commits/main](https://github.com/marimbel/fitted/commits/main)
 
 ## Issue board over time
 
 Five screenshots of the [Issues board](https://github.com/marimbel/fitted/issues), taken at different points in the project:
 
 1. _Screenshot 1 (date):_ 
-<img width="922" height="792" alt="Screenshot 2026-11-29 at 8 48 44 PM" src="https://github.com/user-attachments/assets/b7f61370-b8d9-4d8d-ade5-d722cc019fa1" />
+
+<img width="676" height="574" alt="Issues-1" src="https://github.com/user-attachments/assets/ea7a06c7-6d18-432b-a31c-1c01bb00a5df" />
+
 
 2. _Screenshot 2 (date):_
-<img width="926" height="565" alt="Screenshot 2026-11-29 at 8 48 01 PM" src="https://github.com/user-attachments/assets/c21c7bc0-b5f5-4ec8-852a-b3efbdcb1174" />
+
+<img width="1050" height="696" alt="Issues-2" src="https://github.com/user-attachments/assets/ef0e5f75-4127-4a55-be5c-47ebfdc6dc7e" />
+
 
 3. _Screenshot 3 (date):_ 
-<img width="1483" height="793" alt="Screenshot 2026-11-29 at 8 46 52 PM" src="https://github.com/user-attachments/assets/5692637a-c75c-4fbe-afde-248dbc917d05" />
+
+<img width="1062" height="706" alt="Issues-3" src="https://github.com/user-attachments/assets/5ec4bc77-b8f6-44b4-81b0-d9158f01e142" />
 
 
 4. _Screenshot 4 (date):_  
-<img width="1121" height="821" alt="Screenshot 2026-11-29 at 8 35 49 PM" src="https://github.com/user-attachments/assets/4d4a5c7a-b808-4b4d-abcb-684f3317282a" />
+
+<img width="1073" height="539" alt="issues-board-current" src="https://github.com/user-attachments/assets/e59b3e44-ef30-4191-8b1a-031fc8c01e45" />
+
 
 5. _Screenshot 5 (date):_
+
+<img width="864" height="528" alt="Issues-4" src="https://github.com/user-attachments/assets/022284af-1266-4555-90ca-b6bce0f15fbd" />
 
 Work was tracked as task issues (#2–#41, grouped as Frontend/UI, Gemini API,
 Agents/ADK, Database/Cloud, Analytics/Logging, Documentation, Testing) plus one
