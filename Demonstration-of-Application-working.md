@@ -97,17 +97,12 @@ Fitted uses the Google Gemini API to analyze fashion images and interpret record
 
 The audio screenshot in Section 3 shows the Gemini API model, submitted audio format, processing time, and returned JSON.
 
-### Photo Processing — Still Needed
+<img width="332" height="800" alt="Screenshot 2026-11-30 at 12 05 58 AM" src="https://github.com/user-attachments/assets/eb015354-5142-44e3-bdec-7dfc48030c99" />
 
-- [ ] Open the Google Photos section of Fitted.
-- [ ] Expand **How Gemini read this** beneath an analyzed photo.
-- [ ] Screenshot the Gemini model, request details, and returned photo analysis.
 
-The final screenshots should demonstrate Gemini API calls and returned results for both audio and photo processing.
-
-**Status:** Partially Complete
 
 ---
+
 
 ## 6. AI Agent Workflow and Deployment
 
