@@ -4,6 +4,9 @@
 
 _Screenshot: [https://github.com/marimbel/fitted/commits/main](https://github.com/marimbel/fitted/commits/main)
 
+<img width="1034" height="395" alt="commit-history" src="https://github.com/user-attachments/assets/646bba9d-2f24-4c14-a8ec-5acc7be03c51" />
+
+
 ## Issue board over time
 
 Five screenshots of the [Issues board](https://github.com/marimbel/fitted/issues), taken at different points in the project:
