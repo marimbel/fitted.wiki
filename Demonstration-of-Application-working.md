@@ -3,6 +3,8 @@
 
 **Live Application:** https://fitted-254620344303.us-central1.run.app
 
+_Step-by-step instructions for every screenshot: [docs/SCREENSHOT_GUIDE.md](https://github.com/marimbel/fitted/blob/main/docs/SCREENSHOT_GUIDE.md)._
+
 This page demonstrates Fitted's main features, including personalized outfit recommendations, Google Photos integration, voice requests, Gemini API processing, and the AI agent workflow.
 
 The demonstrations below are organized according to the six project requirements. Completed screenshots are included, and remaining tasks are marked with checkboxes for the team.
