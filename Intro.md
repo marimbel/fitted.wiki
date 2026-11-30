@@ -6,16 +6,8 @@
 
 **Code:** [https://github.com/marimbel/fitted](https://github.com/marimbel/fitted)
 
-Fitted is an AI stylist. A user signs in with Google, brings in outfit photos
-from **Google Photos** (our SocialNetwork X, through the Google Photos Picker
-API) or uploads them, and records a spoken style request. **Gemini** analyzes
-the photos and the audio, and a team of AI agents (StyleAnalyst, a Planner
-that calls tools, LookBuilder, three parallel critics and a Judge, and a
-Presenter) builds, critiques and explains three outfits from the catalog. The
-agents remember each user between runs, every step streams live to the
-screen, and the results are stored in **Firestore**. The same pipeline is also
-built with **Google's Agent Development Kit** (`adk/`). Find Similar Styles
-finds real products online for the pieces a user saved.
+Fitted is an AI-powered personal styling application that helps users discover outfits based on their photos and style preferences. Users can sign in, upload or import photos, make voice requests, and receive personalized outfit recommendations. The application uses Gemini AI and a multi-agent workflow to analyze personal style, build outfit suggestions, and evaluate recommendations. Fitted also includes features such as Find Similar, a virtual fitting room, and saved looks.
+
 
 The app is launched from the Project 1 website (Home, About, Contact,
 Inspiration and Architecture pages, built with HTML/CSS/JS and Bootstrap),
