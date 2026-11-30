@@ -44,6 +44,7 @@ BEFORE
 
 
 AFTER
+
 <img width="657" alt="Fitted outfit recommendations for User 1" src="https://github.com/user-attachments/assets/a79ff352-62bf-403d-abba-9787b6be68a2" />
 
 <img width="1450" height="889" alt="after" src="https://github.com/user-attachments/assets/7218a22b-4c9a-4add-aa40-f4fb085d7a42" />
@@ -67,12 +68,7 @@ This screenshot shows the recorded voice request, Gemini model, audio input form
 
 This screenshot shows the outfit recommendations generated using the user's recorded styling preferences and budget.
 
-### Still Needed
 
-- [ ] Record a second voice request with different preferences or a different budget.
-- [ ] Screenshot the resulting recommendations to demonstrate how the output changes.
-
-**Status:** Partially Complete
 
 ---
 
