@@ -8,10 +8,19 @@ _Screenshot: [https://github.com/marimbel/fitted/commits/main](https://github.co
 
 Five screenshots of the [Issues board](https://github.com/marimbel/fitted/issues), taken at different points in the project:
 
-1. _Screenshot 1 (date):_
+1. _Screenshot 1 (date):_ 
+<img width="922" height="792" alt="Screenshot 2026-11-29 at 8 48 44 PM" src="https://github.com/user-attachments/assets/b7f61370-b8d9-4d8d-ade5-d722cc019fa1" />
+
 2. _Screenshot 2 (date):_
-3. _Screenshot 3 (date):_
-4. _Screenshot 4 (date):_
+<img width="926" height="565" alt="Screenshot 2026-11-29 at 8 48 01 PM" src="https://github.com/user-attachments/assets/c21c7bc0-b5f5-4ec8-852a-b3efbdcb1174" />
+
+3. _Screenshot 3 (date):_ 
+<img width="1483" height="793" alt="Screenshot 2026-11-29 at 8 46 52 PM" src="https://github.com/user-attachments/assets/5692637a-c75c-4fbe-afde-248dbc917d05" />
+
+
+4. _Screenshot 4 (date):_  
+<img width="1121" height="821" alt="Screenshot 2026-11-29 at 8 35 49 PM" src="https://github.com/user-attachments/assets/4d4a5c7a-b808-4b4d-abcb-684f3317282a" />
+
 5. _Screenshot 5 (date):_
 
 Work was tracked as task issues (#2–#41, grouped as Frontend/UI, Gemini API,
