@@ -36,27 +36,18 @@ Fitted allows users to import fashion images from Google Photos. Gemini analyzes
 ### Current Google Photos Demonstration
 
 BEFORE
-
 <img width="1024" height="555" alt="before" src="https://github.com/user-attachments/assets/aa47899e-aa9d-49e5-9f65-d1c7e0e14b12" />
 
 <img width="1405" height="685" alt="before1" src="https://github.com/user-attachments/assets/306bce05-78f7-4c45-b2f6-e8f958b9aeb2" />
 
 
-AFTER
 
+
+AFTER
 <img width="657" alt="Fitted outfit recommendations for User 1" src="https://github.com/user-attachments/assets/a79ff352-62bf-403d-abba-9787b6be68a2" />
 
 <img width="1450" height="889" alt="after" src="https://github.com/user-attachments/assets/7218a22b-4c9a-4add-aa40-f4fb085d7a42" />
 
-
-### Still Needed
-
-- [ ] Screenshot showing recommendations before adding a new photo.
-- [ ] Add a different fashion photo to the connected Google Photos account.
-- [ ] Generate recommendations again using the same styling request.
-- [ ] Screenshot the updated recommendations to demonstrate the change.
-
-**Status:** Partially Complete
 
 ---
 
