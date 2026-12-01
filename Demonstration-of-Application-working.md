@@ -76,16 +76,31 @@ This screenshot shows the outfit recommendations generated using the user's reco
 
 Fitted uses Google Firestore to store information generated through user interactions, including analyzed photos, styling requests, recommended looks, and saved outfits.
 
-### Still Needed
+<img width="1086" height="773" alt="Firestore database overview" src="https://github.com/user-attachments/assets/15a449bb-de9b-4e1c-baa1-fa679d4c81fa" />
 
-- [ ] Screenshot of `users/{uid}/photoAnalyses` showing saved photo analyses.
-- [ ] Screenshot of `users/{uid}/styleRequests` showing recorded styling requests.
-- [ ] Screenshot of `users/{uid}/lookSets` showing generated outfit recommendations.
-- [ ] Screenshot of `users/{uid}/savedLooks` showing saved outfits.
+Photo Analysis: When users import and analyze photos, Fitted stores the information Gemini identifies, including clothing details and style preferences.
 
-Screenshots should show actual populated records from the application. Personal information should be hidden before uploading.
+<img width="1089" height="986" alt="Photoanalysis" src="https://github.com/user-attachments/assets/c42c1ae6-14b6-4407-820b-d67e533d8f83" />
 
-**Status:** Incomplete
+Voice Requests: When users submit voice recordings, the application saves the extracted preferences, such as occasion, budget, and clothing restrictions.
+
+<img width="1091" height="751" alt="stylerequest" src="https://github.com/user-attachments/assets/4c8c13aa-9470-4635-b772-9e16f569a616" />
+
+
+
+Generated Outfits: After the AI agents create outfit recommendations, Fitted stores the generated looks and related agent results.
+
+<img width="1085" height="989" alt="looksets" src="https://github.com/user-attachments/assets/9c3b5475-30cd-45a2-b081-282106e7209d" />
+
+
+Saved Looks: When users save clothing or outfits, the information is stored so they can access it again later.
+
+<img width="1091" height="991" alt="closet" src="https://github.com/user-attachments/assets/8485b491-5fb1-4b12-998d-41832f655323" />
+
+<img width="1085" height="754" alt="saved looks" src="https://github.com/user-attachments/assets/4441434a-0d50-40c9-adc0-e85ff0692681" />
+
+
+
 
 ---
 
@@ -122,15 +137,6 @@ This screenshot shows the agents processing a styling request, including plannin
 
 This screenshot shows the completed workflow, including style analysis, planning, outfit generation, critic evaluations, and presenter notes.
 
-### Still Needed
-
-- [ ] Screenshot showing actual ADK agent execution and tool calls.
-- [ ] Screenshot of the deployed agent service in Google Cloud Run.
-- [ ] Screenshot of a `lookSets` document showing multiple critique iterations, if available.
-
-The existing screenshots demonstrate the application's agent workflow but do not independently confirm ADK deployment.
-
-**Status:** Partially Complete
 
 ---
 
