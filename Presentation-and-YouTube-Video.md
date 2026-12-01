@@ -1,7 +1,7 @@
 # Presentation
 
 - **Slides (PDF):** _Presentation.pdf — upload it here (drag the file into this page while editing)._
-- **Video (mp4):** _Presentation.mp4 — upload here, or link it from the repo._
+- **Video (mp4):** _Presentation.mp4 — video too big, 350mb, this has 10mb limit
 - **YouTube (unlisted):** https://www.youtube.com/watch?v=XeiENWaWVNM
 
 The deck follows the course template's 11 slides: Project 2 overview,
