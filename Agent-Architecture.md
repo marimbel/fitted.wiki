@@ -6,7 +6,8 @@ Fitted uses **16 agents in three teams**, plus **3 single-call helpers** that tu
 - Full guide (PDF, 15 pages): [Fitted Agent Architecture Guide](https://github.com/marimbel/fitted/blob/main/docs/Fitted%20Agent%20Architecture%20Guide.pdf)
 - Code: [`backend/agents/`](https://github.com/marimbel/fitted/tree/main/backend/agents) (live Express version) and [`adk/fitted_stylist/agent.js`](https://github.com/marimbel/fitted/blob/main/adk/fitted_stylist/agent.js) (Google ADK version)
 
-![Fitted agent architecture](images/agent-architecture.png)
+![Fitted agent architecture]
+<img width="1460" height="982" alt="Screenshot 2026-12-02 at 10 19 12 PM" src="https://github.com/user-attachments/assets/15021df8-de48-460e-961c-2683f60774a6" />
 
 *Inputs are read by three helpers. The Orchestrator's 11 agents plan, draft, check and critique, up to 3 rounds, and the code Judge always has the final word. 5 retrieval agents then find real products, ranking only what the stores returned. Dashed boxes are tools and outside services, not agents.*
 
