@@ -51,7 +51,7 @@ one can and can't observe on its own is the actual analysis.
   `source: "frontend"` — so a single Cloud Logging query can show
   frontend and backend events side by side, distinguished by `source`.
 
-## Report (fill in once there's real usage data)
+## Report 
 
 _Check this structure against the actual Analytics+Logging handout
 before finalizing — this is a best-effort draft of the shape, not a
