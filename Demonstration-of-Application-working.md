@@ -18,13 +18,7 @@ Fitted generates personalized outfit recommendations based on each user's prefer
 
 <img width="1247" alt="Imported fashion images in Google Photos" src="https://github.com/user-attachments/assets/2a56c7de-9991-452f-b0c2-45d79aa6c69e" />
 
-### User 2 — Still Needed
 
-- [ ] Have a second teammate sign in using their own Google account.
-- [ ] Generate outfit recommendations.
-- [ ] Add a separate screenshot showing their results.
-
-**Status:** Partially Complete
 
 ---
 
