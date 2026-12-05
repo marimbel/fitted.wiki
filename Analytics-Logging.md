@@ -53,9 +53,7 @@ one can and can't observe on its own is the actual analysis.
 
 ## Report 
 
-_Check this structure against the actual Analytics+Logging handout
-before finalizing — this is a best-effort draft of the shape, not a
-copy of the exact required headers._
+
 
 1. **Three tracked metrics**, each with: a graph of real GA4/Logging
    data over the usage period, the trend observed, and its
